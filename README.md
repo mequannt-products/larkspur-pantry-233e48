@@ -1,6 +1,6 @@
 # Larkspur Pantry: larkspur-pantry-233e48
 
-Built by the TRP2 delivery harness from `mold.json` (version 1).
+Built by the TRP2 delivery harness from `mold.json` (version 2).
 Kit/harness: builtin-coder. The app serves `GET /health` and `POST /deliver` on `$PORT`.
 
 - `mold.json`: what the app does, its rules with sources, defaults marked, decisions with reasons.

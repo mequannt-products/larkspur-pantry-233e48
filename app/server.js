@@ -3,6 +3,7 @@ import path from 'node:path';
 import { createApp } from '../lib/app-kit.js';
 import { safeKey } from '../lib/store.js';
 import { handleTicket, handleApproval, handleRefundSettled, handlePacking } from './desk.js';
+import { handleTicketV2, handleApprovalV2 } from './desk2.js';
 const mold = JSON.parse(fs.readFileSync(new URL('./mold.json', import.meta.url)));
 
 function prep(ctx) {
@@ -35,10 +36,10 @@ const wrap = (fn) => async (ctx) => {
 };
 
 await createApp({ mold, handlers: {
-  'ticket.created': wrap(handleTicket),
-  'approval.decided': wrap(handleApproval),
+  'ticket.created': wrap((ctx) => handleTicketV2(ctx, handleTicket)),
+  'approval.decided': wrap((ctx) => handleApprovalV2(ctx, handleApproval)),
   'refund.settled': wrap(handleRefundSettled),
   'schedule.packing_report': wrap(handlePacking),
-  'schedule.*': async () => ({ status: 'deferred', summary: 'Scheduled job recorded for a person.' }),
-  '*': async () => ({ status: 'deferred', summary: 'Recorded for a person.' }),
+  'schedule.*': async (ctx) => ({ status: 'deferred', summary: 'Scheduled job recorded for a person.' }),
+  '*': async (ctx) => ({ status: 'deferred', summary: 'Recorded for a person.' }),
 } });

@@ -1,7 +1,7 @@
 {
   "schema": "mold/1",
   "product_id": "larkspur-pantry-233e48",
-  "version": 1,
+  "version": 2,
   "kind": "custom",
   "client": "Larkspur Pantry",
   "request": "Customers write to us to skip, pause, cancel, change addresses, swap meals and complain about missing or spoiled items. Build a box desk that handles these tickets end to end in our systems and keeps the kitchen and accounts right. Talk to the team.",
@@ -313,6 +313,12 @@
       "decision": "Rules and parameters in force are chosen by the delivery's virtual time; a change order applies from its effective time.",
       "reason": "Work opened before a change keeps the rules it was opened under.",
       "default": true
+    },
+    {
+      "id": "C1",
+      "decision": "Change order larkspur-change-1 applies to tickets opened at or after 2026-03-10T13:00:00Z; earlier tickets keep the rules they were opened under.",
+      "reason": "The client said tickets opened after the change follow it.",
+      "default": false
     }
   ],
   "services": [
@@ -429,7 +435,66 @@
       "description": "The solver view: clock, components, evidence, people, actions."
     }
   ],
-  "changes": [],
+  "changes": [
+    {
+      "order_id": "larkspur-change-1",
+      "run_id": "01a28ef6-e0ed-748b-ac57-66d6e63dfcfa",
+      "text": "Two changes from now: refunds for missing items over €20 need Aoife's approval in #accounts (no approval was needed below €300 before), and spoiled items with a photo are refunded to the card instead of credited. Thursday's packing cutoff moves to Tuesday 12:00.",
+      "effective_from": "2026-03-10T13:00:00Z",
+      "patch": {
+        "parameters": {
+          "cutoff_thursday_box": "Tuesday 12:00",
+          "spoiled_item_remedy": "card refund at meal price, photo required",
+          "missing_item_approval_threshold_eur": 20,
+          "missing_item_approval_channel": "#accounts",
+          "missing_item_approver": "Aoife"
+        },
+        "rules_add": [],
+        "rules_change": [
+          {
+            "id": "R1",
+            "text": "Packing cutoffs are in Irish time. Tuesday boxes close Sunday 18:00, Thursday boxes close Tuesday 12:00, Saturday boxes close Thursday 18:00. The delivery day of the subscription or order decides which cutoff applies.",
+            "when": "A skip, pause, swap or address change arrives for a box",
+            "then": "Compare the ticket's arrival time (Europe/Dublin) with the cutoff for that box's delivery day. If it is on or before the cutoff, apply the change to the coming box. If it is after, apply it to the following week and tell the customer so.",
+            "status": "stated",
+            "source": {
+              "change": true
+            }
+          },
+          {
+            "id": "R3",
+            "text": "A missing item is refunded to the original card at the price of that meal. If the meal price is over €20, Aoife must approve the refund in #accounts before it is made. At €20 or below, no approval is needed.",
+            "when": "A ticket reports a missing item on a non-office order",
+            "then": "If the meal price is €20 or less, refund the meal's price with payments_refund. If it is over €20, first call teamchat_request_approval on channel #accounts with the ticket or order as subject, the refund amount and the reason. Tell the customer the refund is with Aoife for approval, set the ticket to pending, and make no payment call until an approval.decided webhook says 'approved' (process each approval id once). Then refund with payments_refund. If it is rejected, do not refund and tell the customer. Never exceed the remaining amount from payments_get. Use an idempotency key derived from ticket, order and item. Then reply and close the ticket.",
+            "status": "stated",
+            "source": {
+              "change": true
+            }
+          },
+          {
+            "id": "R4",
+            "text": "A spoiled item is refunded to the original card at the meal's price, and only when the customer has sent a photo. Without a photo, ask for one and move no money.",
+            "when": "A ticket reports a spoiled item on a non-office order",
+            "then": "If a photo is attached, refund the meal's price to the original card with payments_refund. Never exceed the remaining amount from payments_get. Use an idempotency key derived from ticket, order and item. Do not issue store credit. Then reply and close the ticket. If there is no photo, reply asking for a photo, set the ticket to pending, and make no payment call.",
+            "status": "stated",
+            "source": {
+              "change": true
+            }
+          }
+        ],
+        "rules_remove": []
+      },
+      "understood": [
+        "Refunds for missing items over €20 need Aoife's approval in #accounts (R3 updated; new parameters added for the €20 threshold, channel and approver).",
+        "Spoiled items with a photo are refunded to the card instead of credited (R4 and spoiled_item_remedy updated; photo is still required).",
+        "Thursday's packing cutoff moves to Tuesday 12:00 (R1 and cutoff_thursday_box updated)."
+      ],
+      "not_understood": [
+        "The remark that no approval was needed below €300 before does not match the current specification, which has no approval step for missing-item refunds. It is treated as background and no €300 threshold was applied."
+      ],
+      "received_at": "2026-12-19T16:14:05.339Z"
+    }
+  ],
   "summary": "A box desk app that receives each helpdesk ticket (skip, pause, cancel, address change, meal swap, missing or spoiled item), checks the order and subscription, applies Larkspur's packing cutoffs and money rules, acts once in the live systems, replies to the customer and closes the ticket. Office customers (ids starting 'office-') and anything unclear go through a person, and the Monday 09:00 packing report is filed.",
   "delivery_kinds": [
     {

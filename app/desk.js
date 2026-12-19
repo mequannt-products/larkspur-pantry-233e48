@@ -400,3 +400,6 @@ export async function handlePacking(ctx) {
   await ctx.store.put('packing_done', week, { at: ctx.at });
   return { status: 'handled', summary: `R10: filed packing report for ${week}. ${JSON.stringify(r ?? '').slice(0, 100)}` };
 }
+
+// Exports for app/desk2.js (change order larkspur-change-1 overrides for money tickets)
+export { classify, prepare, call, reply, setStatus, handoff, requestApproval, perform, dedupe, chan, safe, failed, flagged, record, Handoff, money, str, lc, asId };
